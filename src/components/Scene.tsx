@@ -1,33 +1,55 @@
-/* eslint-disable */
-import { Avatar, Button, Grid, Typography } from "@mui/material";
 import { OrbitControls, PerspectiveCamera } from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
 import * as React from "react";
-import { threeService } from "../../services";
-import { useGlobalState } from "../GlobalProvider";
-import { TemplateModel } from "./models";
-import "./style.scss";
-
-import templates from "../../data/base_models.json";
-
-
-import Divider from "@mui/material/Divider";
-import Paper from "@mui/material/Paper";
-import Stack from "@mui/material/Stack";
-import { styled } from "@mui/material/styles";
-import Editor from "./editor";
-import Selector from "./selector";
+import Editor from "./Editor";
+import { TemplateModel } from "./Models";
+import Selector from "./Selector";
 
 export default function Scene(props: any) {
-  const { editor, wrapClass }: any = props;
-  const { modelNodes, scene, downloadPopup, mintPopup, template, setTemplate }: any = useGlobalState();
+  const { 
+    wrapClass,
+    templates,
+    scene,
+    downloadPopup,
+    mintPopup,
+    category,
+    setCategory,
+    hair,
+    setHair,
+    face,
+    setFace,
+    tops,
+    setTops,
+    arms,
+    setArms,
+    shoes,
+    setShoes,
+    legs,
+    setLegs,
+    setTemplate,
+    template,
+    setTemplateInfo,
+    templateInfo }: any = props;
+
+    const canvasWrap = {
+      height: "100vh",
+      width: "100vw",
+      position: "absolute" as "absolute",
+      zIndex: "0",
+      top: "0",
+      backgroundColor: "#111111"
+    }
 
   return (
-    <div className="scene-wrap">
+    <div style={{
+      width: "100vw",
+      height: "100vh",
+      position: "relative" as "relative"
+    }}>
       <div
         id="canvas-wrap"
         className={`canvas-wrap ${wrapClass && wrapClass}`}
-        style={{ height: window.innerHeight - 89 }}
+        style={{ ...canvasWrap, height: window.innerHeight - 89 }}
       >
         <Canvas
           className="canvas"
@@ -73,15 +95,35 @@ export default function Scene(props: any) {
           />
           <PerspectiveCamera
           >
-          {!downloadPopup && !mintPopup && (
-            <TemplateModel nodes={modelNodes} scene={scene} />
-          )}
+            {!downloadPopup && !mintPopup && (
+              <TemplateModel scene={scene} />
+            )}
           </PerspectiveCamera>
         </Canvas>
       </div>
       <div>
-        <Selector />
-        <Editor />
+        <Selector
+          templates={templates}
+          category={category}
+          scene={scene}
+          hair={hair}
+          setHair={setHair}
+          face={face}
+          setFace={setFace}
+          tops={tops}
+          setTops={setTops}
+          arms={arms}
+          setArms={setArms}
+          shoes={shoes}
+          setShoes={setShoes}
+          legs={legs}
+          setLegs={setLegs}
+          setTemplate={setTemplate}
+          template={template}
+          setTemplateInfo={setTemplateInfo}
+          templateInfo={templateInfo}
+        />
+        <Editor category={category} setCategory={setCategory} />
       </div>
     </div>
   );

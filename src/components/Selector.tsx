@@ -4,13 +4,11 @@ import Divider from "@mui/material/Divider";
 import { VRM, VRMSchema } from "@pixiv/three-vrm";
 import React, { useState } from "react";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader";
-import { apiService, threeService } from "../../services";
-import { useGlobalState } from "../GlobalProvider";
-import templates from "../../data/base_models.json";
-import "./style.scss";
+import { apiService, sceneService } from "../services";
 
-export default function Selector() {
+export default function Selector(props) {
   const {
+    templates,
     category,
     scene,
     hair,
@@ -29,9 +27,9 @@ export default function Selector() {
     template,
     setTemplateInfo,
     templateInfo
-  }: any = useGlobalState();
+  }: any = props;
   const [selectValue, setSelectValue] = useState("0");
-  
+
   const [collection, setCollection] = useState([]);
   const [traitName, setTraitName] = useState("");
   const [thumbnailUrl, setThumbnailUrl] = useState("");
@@ -43,16 +41,59 @@ export default function Selector() {
   const [loaded, setLoaded] = useState(false);
 
   const handleChangeSkin = (event: Event, value: number | number[]) => {
-    for(const bodyTarget of templateInfo.bodyTargets){
-      threeService.setMaterialColor(scene, value, bodyTarget);
+    for (const bodyTarget of templateInfo.bodyTargets) {
+      sceneService.setMaterialColor(scene, value, bodyTarget);
     }
   };
-   
+
+  const selectorContainer = {
+    position: "absolute" as "absolute",
+    left: "0",
+    bottom: "93px",
+    width: "100vw",
+    boxSizing: "border-box" as "border-box",
+    backgroundColor: "#111111",
+    borderTop: "1px solid #303030",
+    padding: "14px 0px 14px 32px !important",
+  }
+
+  const loadingTraitStyle = {
+    height: "52px",
+    width: "52px",
+    textAlign: "center" as "center",
+    lineHeight: "52px",
+    backgroundColor: "rgba(16,16,16,0.6)",
+    zIndex: "2",
+    position: "absolute" as "absolute",
+    color: "#efefef",
+    left: "0",
+    top: "0"
+  }
+
+  const selectorButton = {
+    color: "#999999",
+    textAlign: "center" as "center",
+    fontSize: "12px",
+    minWidth: "60px",
+    cursor: "pointer" as "pointer",
+  }
+
+
+  // loading-trait-overlay
+  const loadingTraitOverlayStyle = {
+    position: "fixed" as "fixed",
+    left: "0",
+    top: "0",
+    width: "100%,",
+    height: "100%,",
+    backgroundColor: "rgba(16,16,16,0.8)",
+  }
+
   React.useEffect(() => {
-    if(!scene) return;
+    if (!scene) return;
     if (category) {
-      if(category === "body"){
-        for(const template of templates && templates){
+      if (category === "body") {
+        for (const template of templates && templates) {
           setCollection(templates);
           setTraitName('body');
         }
@@ -62,14 +103,14 @@ export default function Selector() {
           setCollection(traits?.collection);
           setTraitName(traits?.trait);
         }
-      });        
+      });
 
     }
   }, [category, scene]);
 
 
   React.useEffect(() => {
-    if(!scene) return;
+    if (!scene) return;
     async function _get() {
       const categories = [
         'hair',
@@ -77,15 +118,15 @@ export default function Selector() {
         'legs',
         'shoes'
       ]
-      if(!loaded){
+      if (!loaded) {
         setTempInfo('2');
         if (scene && templateInfo) {
-          for(const category of categories){
+          for (const category of categories) {
             apiService.fetchTraitsByCategory(category).then((traits) => {
               if (traits) {
-               selectTrait(traits?.collection[0])
+                selectTrait(traits?.collection[0])
               }
-            }); 
+            });
           }
         }
       }
@@ -99,12 +140,12 @@ export default function Selector() {
     });
   }
   const selectTrait = (trait: any) => {
-    if(trait.bodyTargets){
+    if (trait.bodyTargets) {
       setTemplate(trait?.id);
     }
 
     if (scene) {
-      if(trait === "0") {
+      if (trait === "0") {
         setNoTrait(true);
         if (traitName === "hair") {
           if (hair) {
@@ -137,22 +178,22 @@ export default function Selector() {
           }
         }
       } else {
-        if(trait.bodyTargets){
+        if (trait.bodyTargets) {
           setTemplate(trait?.id);
-        }else{
+        } else {
           setLoadingTraitOverlay(true);
           setNoTrait(false);
           const loader = new GLTFLoader();
           loader
             .loadAsync(
-              `${templateInfo?.traitsDirectory}${trait?.directory}`,
+              `${templateInfo.traitsDirectory}${trait?.directory}`,
               (e) => {
                 console.log((e.loaded * 100) / e.total);
                 setLoadingTrait(Math.round((e.loaded * 100) / e.total));
               }
             )
             .then((gltf) => {
-              VRM.from( gltf ).then( async( vrm ) => {
+              VRM.from(gltf).then(async (vrm) => {
                 // vrm.scene.scale.z = -1;
                 console.log("scene.add", scene.add)
                 // TODO: This is a hack to prevent early loading, but we seem to be loading traits before this anyways
@@ -178,7 +219,7 @@ export default function Selector() {
 
 
                 scene.add(vrm.scene);
-                vrm.humanoid.getBoneNode( VRMSchema.HumanoidBoneName.Hips ).rotation.y = Math.PI;
+                vrm.humanoid.getBoneNode(VRMSchema.HumanoidBoneName.Hips).rotation.y = Math.PI;
                 vrm.scene.frustumCulled = false;
                 console.log(trait);
                 if (traitName === "hair") {
@@ -238,9 +279,9 @@ export default function Selector() {
                 }
                 setLoadingTrait(null);
                 setLoadingTraitOverlay(false);
-              
+
+              });
             });
-          });
         }
       }
     }
@@ -248,70 +289,72 @@ export default function Selector() {
   };
 
   return (
-    <div className="selector-container">
-      <Stack
-        direction="row"
-        spacing={2}
-        justifyContent="left"
-        alignItems="left"
-        divider={<Divider orientation="vertical" flexItem />}
-      >
-        {category === "color" ? (
-          <Slider
-            defaultValue={255}
-            valueLabelDisplay="off"
-            step={1}
-            max={255}
-            min={0}
-            onChange={handleChangeSkin}
-            sx={{ width: "30%" }}
-          />
-        ) : (
-          <React.Fragment>
-            <div
-              className={`selector-button ${
-                noTrait ? "active" : ""
-              }`}
-              onClick={() => selectTrait("0")}
-            >
-              <Avatar className="icon">
-                <DoNotDisturbIcon />
-              </Avatar>
-            </div>
-            {collection &&
-              collection.map((item: any, index) => {
-                return (
-                  <div key = {index}
-                    className={`selector-button coll-${traitName} ${
-                      selectValue === item?.id ? "active" : ""
-                    }`}
-                    onClick={() => {
-                      if(category === 'body'){
-                        setLoaded(true);
-                        setTempInfo(item.id);
-                      }
-                      selectTrait(item);
-                    }}
-                  >
-                    <Avatar
-                      className="icon"
-                      src={item.thubnailsDirectory ? item.thumbnail : `${templateInfo?.thubnailsDirectory}${item?.thumbnail}`}
-                    />
-                    {selectValue === item?.id && loadingTrait > 0 && (
-                      <Typography className="loading-trait">
-                        {loadingTrait}%
-                      </Typography>
-                    )}
-                  </div>
-                );
-              })}
-            <div style={{ visibility: "hidden" }}>
-              <Avatar className="icon" />
-            </div>
-          </React.Fragment>
-        )}
-      </Stack>
-      <div className={loadingTraitOverlay ? "loading-trait-overlay show" : "loading-trait-overlay"} />
+    <div className="selector-container" style={selectorContainer}>
+      {templateInfo?.traitsDirectory &&
+        <Stack
+          direction="row"
+          spacing={2}
+          justifyContent="left"
+          alignItems="left"
+          divider={<Divider orientation="vertical" flexItem />}
+        >
+          {category === "color" ? (
+            <Slider
+              defaultValue={255}
+              valueLabelDisplay="off"
+              step={1}
+              max={255}
+              min={0}
+              onChange={handleChangeSkin}
+              sx={{ width: "30%" }}
+            />
+          ) : (
+            <React.Fragment>
+              <div
+                style={selectorButton}
+                className={`selector-button ${noTrait ? "active" : ""
+                  }`}
+                onClick={() => selectTrait("0")}
+              >
+                <Avatar className="icon">
+                  <DoNotDisturbIcon />
+                </Avatar>
+              </div>
+              {collection &&
+                collection.map((item: any, index) => {
+                  return (
+                    <div key={index}
+                      style={selectorButton}
+                      className={`selector-button coll-${traitName} ${selectValue === item?.id ? "active" : ""
+                        }`}
+                      onClick={() => {
+                        if (category === 'body') {
+                          setLoaded(true);
+                          setTempInfo(item.id);
+                        }
+                        selectTrait(item);
+                      }}
+                    >
+                      <Avatar
+                        className="icon"
+                        src={item.thubnailsDirectory ? item.thumbnail : `${templateInfo?.thubnailsDirectory}${item?.thumbnail}`}
+                      />
+                      {selectValue === item?.id && loadingTrait > 0 && (
+                        <Typography className="loading-trait" style={loadingTraitStyle}>
+                          {loadingTrait}%
+                        </Typography>
+                      )}
+                    </div>
+                  );
+                })}
+              <div style={{ visibility: "hidden" }}>
+                <Avatar className="icon" />
+              </div>
+            </React.Fragment>
+          )}
+        </Stack>
+      }
+      <div className={loadingTraitOverlay ? "loading-trait-overlay show" : "loading-trait-overlay"} style={loadingTraitOverlay ? loadingTraitOverlayStyle : { display: "none" }} />
     </div>
   );
 }

@@ -30,7 +30,7 @@ export function BaseModel(props: any) {
 }
 
 export function TemplateModel(props: any) {
-  const { scene, nodes }: any = props;
+  const { scene }: any = props;
   return (
     <mesh position={[0, 0.02, 0]}>
       <primitive object={scene} />

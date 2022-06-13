@@ -1,17 +1,23 @@
-import * as React from "react";
+import React from "react";
 import CircularProgress, {
   CircularProgressProps,
 } from "@mui/material/CircularProgress";
 import Typography from "@mui/material/Typography";
 import Box from "@mui/material/Box";
-import "./style.scss";
-import { useGlobalState } from "../GlobalProvider";
 
 function CircularProgressWithLabel(
   props: CircularProgressProps & { value: number }
 ) {
   return (
-    <Box className="loading-overlay-wrap">
+    <Box sx={{
+      position: "absolute",
+      zIndex: 1000,
+      width: "100vw",
+      height: "100vh",
+      top: 0,
+      left: 0,
+      backgroundColor: "rgba(16,16,16,0.9)"
+    }} >
       <Box
         sx={{ position: "relative", display: "inline-flex" }}
         className="vh-centered"
@@ -40,7 +46,6 @@ function CircularProgressWithLabel(
   );
 }
 
-export default function LoadingOverlayCircularStatic() {
-  const { loadingModelProgress }: any = useGlobalState();
+export default function LoadingOverlayCircularStatic({ loadingModelProgress }) {
   return <CircularProgressWithLabel value={loadingModelProgress} />;
 }

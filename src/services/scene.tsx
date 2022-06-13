@@ -1,13 +1,12 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader";
-import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader";
 import { GLTFExporter } from "three/examples/jsm/exporters/GLTFExporter";
 import { OBJExporter } from "three/examples/jsm/exporters/OBJExporter";
 import { Buffer } from "buffer";
 import html2canvas from "html2canvas";
 import { VRM } from "@pixiv/three-vrm";
 
-export const threeService = {
+export const sceneService = {
   loadModel,
   updatePose,
   updateMorphValue,
@@ -17,10 +16,10 @@ export const threeService = {
   setMaterialColor,
   getObjectValue,
   saveScreenShotByElementId,
+  getScreenShot,
   getScreenShotByElementId,
   getModelFromScene
 };
-
 
 async function getModelFromScene(scene: any, format: any) {
   if (format && format === 'gltf/glb') {
@@ -36,6 +35,9 @@ async function getModelFromScene(scene: any, format: any) {
     const glb: any = await new Promise((resolve) => exporter.parse(scene, resolve, options))
     return new Blob([glb], { type: 'model/gltf-binary' })
   }
+}
+async function getScreenShot() {
+  return await getScreenShotByElementId("mint-screenshot-canvas-wrap")
 }
 
 async function getScreenShotByElementId(id) {
@@ -125,9 +127,6 @@ async function setMaterialColor(scene: any, value: any, target: any) {
 async function loadModel(file: any, type: any) {
   if (type && type === "gltf/glb" && file) {
     const loader = new GLTFLoader();
-    const dracoLoader = new DRACOLoader();
-    //dracoLoader.setDecoderPath("../node_modules/three/examples/js/libs/draco/");
-    //loader.setDRACOLoader(dracoLoader);
     return loader.loadAsync(file, (e) => {
       console.log(e.loaded)
     }).then((gltf) => {

@@ -1,16 +1,14 @@
+import CloseIcon from '@mui/icons-material/Close';
 import DownloadIcon from "@mui/icons-material/Download";
-import { Modal, Typography } from "@mui/material";
+import { Modal } from "@mui/material";
 import Avatar from "@mui/material/Avatar";
 import Button from "@mui/material/Button";
-import { Canvas } from "@react-three/fiber";
-import { OrbitControls, PerspectiveCamera } from "@react-three/drei";
-import { TemplateModel } from "../Scene/models";
 import { Box } from "@mui/system";
+import { OrbitControls, PerspectiveCamera } from "@react-three/drei";
+import { Canvas } from "@react-three/fiber";
 import React from "react";
-import "./style.scss";
-import { useGlobalState } from "../GlobalProvider";
-import { threeService } from "../../services";
-import CloseIcon from '@mui/icons-material/Close';
+import { sceneService } from "../services";
+import { TemplateModel } from "./Models";
 
 const style = {
   position: 'absolute' as 'absolute',
@@ -26,15 +24,20 @@ const style = {
   pb: 3,
 };
 
-export default function DownloadCharacter() {
-  const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
-  const open = Boolean(anchorEl);
-  const { modelNodes, scene, templateInfo, model, downloadPopup, setDownloadPopup }: any = useGlobalState();
+const closePopup = {
+  position: "absolute",
+  right: 0,
+  top: 8,
+  background: "none",
+  color: "#999999"
+}
+
+export default function DownloadCharacter({ scene, templateInfo, model, downloadPopup, setDownloadPopup }) {
   const saveScreenshot = async (id:string) => {
-    threeService.saveScreenShotByElementId(id).then(() => {});
+    sceneService.saveScreenShotByElementId(id).then(() => {});
   };
   const downloadModel = (format: any) => {
-    threeService.download(model, `CC_Model_${templateInfo.name.replace(" ", "_")}`, format, false);
+    sceneService.download(model, `CC_Model_${templateInfo.name.replace(" ", "_")}`, format, false);
   };
   const handleOpen = () => {
     setDownloadPopup(true);
@@ -44,16 +47,20 @@ export default function DownloadCharacter() {
   };
 
   return (
-    <div className="download-wrap">
+    <div style={{
+      position: "absolute",
+      top: "20px",
+      right: "154px",
+      zIndex: 10
+    }}>
       <Button
         id="download-button"
-        className="download-button"
         aria-controls="download-menu"
         aria-haspopup="true"
         aria-expanded={downloadPopup ? "true" : undefined}
         onClick={handleOpen}
       >
-        <Avatar className="expand-download">
+        <Avatar>
           <DownloadIcon />
         </Avatar>
       </Button>
@@ -64,17 +71,15 @@ export default function DownloadCharacter() {
         aria-describedby="child-modal-description"
       >
         <Box sx={{ ...style, border: 0 }}>
-        <Button onClick={handleClose} className="close-popup"><CloseIcon /></Button>
+        <Button onClick={handleClose} sx={closePopup}><CloseIcon /></Button>
         <Button onClick={() => downloadModel('vrm')}>Download VRM</Button>
         <Button onClick={() => downloadModel('gltf/glb')}>Download GLB</Button>
           <Button onClick={() => saveScreenshot('screenshot-canvas-wrap')}>Screenshot</Button>
         <div
         id="screenshot-canvas-wrap"
-        className={`canvas-wrap`}
         style={{ height: 2080, width: 2080, zoom: 0.2, background: "#111111" }}
       >
         <Canvas
-          className="canvas"
           id="screenshot-scene"
           gl={{ preserveDrawingBuffer: true }}
         >
@@ -120,7 +125,7 @@ export default function DownloadCharacter() {
           />
           <PerspectiveCamera>
             {downloadPopup && (
-            <TemplateModel nodes={modelNodes} scene={scene} />
+            <TemplateModel scene={scene} />
             )}
           </PerspectiveCamera>
         </Canvas>

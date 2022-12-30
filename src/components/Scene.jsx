@@ -1,15 +1,6 @@
 /* eslint-disable react/no-unknown-property */
-import { Environment } from "@react-three/drei/core/Environment"
-import { OrbitControls } from "@react-three/drei/core/OrbitControls"
-import { PerspectiveCamera } from "@react-three/drei/core/PerspectiveCamera"
-import { Canvas, useFrame } from "@react-three/fiber"
-import {
-  Bloom,
-  EffectComposer
-} from "@react-three/postprocessing"
 import React, { useContext, useEffect, useRef, useState } from "react"
 import * as THREE from "three"
-import { NoToneMapping } from "three"
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader"
 import { SceneContext } from "../context/SceneContext"
 import { ViewContext, ViewStates } from "../context/ViewContext"
@@ -24,16 +15,6 @@ import Blinker from "./Blinker"
 
 import AudioButton from "./AudioButton"
 import { LipSync } from '../library/lipsync'
-
-
-
-
-function FrameUpdate({updateBlinker}) {
-  useFrame(() => {
-    updateBlinker();
-  })
-  return null;
-}
 
 export default function Scene() {
   const {
@@ -67,6 +48,7 @@ export default function Scene() {
   const [right, setRight] = useState({});
   const [platform, setPlatform] = useState(null);
   const [blinker, setBlinker] = useState(null);
+  const [animationMixer, setAnimationMixer] = useState(null);
 
   const [showChat, setShowChat] = useState(false);
 
@@ -74,7 +56,7 @@ export default function Scene() {
     if(blinker){
       blinker.update(Date.now());
     } else {
-      console.log('no blinker')
+     // console.log('no blinker')
     }
   }
 
@@ -164,12 +146,74 @@ export default function Scene() {
   }
 
   useEffect(() => {
-    if(!templateInfo) {
-      if(!loading) setLoading(true)
-      return
-    }
+    setScene(new THREE.Scene());
+    const frameRate = 1000/30;
+    // start an update loop
+    const update = () => {
+      updateBlinker();
+      animationMixer?.update(frameRate);
+      updateBlinker();
+    };
 
-    // load a gltf using react three fiber
+    // set a 30 fps interval
+    const interval = setInterval(update, frameRate);
+
+    // add an equirectangular environment map to the scene using THREE (public/city.hdr)
+    const envMap = new THREE.TextureLoader().load("/city.hdr");
+
+    // add an ambient light to the scene with an intensity of 0.5
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+
+    // add a directional light to the scene with an intensity of 0.5
+    const directionalLight = new THREE.DirectionalLight(0xffffff, 0.5);
+
+    // add the directional light to the scene
+    scene.add(directionalLight);
+
+    // add the ambient light to the scene
+    scene.add(ambientLight);
+
+    // add a camera to the scene
+    const camera = new THREE.PerspectiveCamera(
+      30,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      1000
+    );
+
+    // set the camera position
+    camera.position.set(0, 1.3, 2);
+    
+    // TODO make sure to kill the interval
+
+      // find editor-scene canvas
+      const canvasRef = document.getElementById("editor-scene");
+
+    // create a new renderer
+    const renderer = new THREE.WebGLRenderer({
+      canvas: canvasRef,
+      antialias: true,
+      alpha: true,
+    });
+
+    // set the renderer size
+    renderer.setSize(window.innerWidth, window.innerHeight);
+
+    // set the renderer pixel ratio
+    renderer.setPixelRatio(window.devicePixelRatio);
+
+    // set the renderer output encoding
+    renderer.outputEncoding = THREE.sRGBEncoding;
+
+    // start animation frame loop to render
+    const animate = () => {
+      requestAnimationFrame(animate);
+      renderer.render(scene, camera);
+    };
+
+    // start the animation loop
+    animate();
+
 
     const modelPath = "/3d/Platform.glb";
 
@@ -178,18 +222,14 @@ export default function Scene() {
     loader.load(modelPath, (gltf) => {
       // setPlatform on the gltf, and play the first animation
       setPlatform(gltf.scene);
-
-      const animationMixer = new THREE.AnimationMixer(gltf.scene);
+      const am = new THREE.AnimationMixer(gltf.scene);
+      setAnimationMixer(am);
 
       // for each animation in the gltf, add it to the animation mixer
       gltf.animations.forEach((clip) => {
-        animationMixer.clipAction(clip).play();
+        am.clipAction(clip).play();
       }
       );
-
-      setInterval(() => {
-        animationMixer.update(0.0005);
-      });
 
     });
 
@@ -242,7 +282,6 @@ export default function Scene() {
         scene.remove(model.scene)
       }
       setModel(null)
-      setScene(new THREE.Scene())
     }
 
   }, [templateInfo])
@@ -255,64 +294,7 @@ export default function Scene() {
         }}/>
         <AudioButton />
 
-          <Canvas
-            id="editor-scene"
-            className={styles["canvasStyle"]}
-            gl={{ antialias: true, toneMapping: NoToneMapping }}
-            camera={{ fov: 30, position: [0, 1.3, 2] }}
-          >
-          <FrameUpdate updateBlinker={updateBlinker} />
-
-          <EffectComposer>
-          <Bloom luminanceThreshold={0.99} luminanceSmoothing={0.9} radius={1} />
-          </EffectComposer>
-
-          <Environment files="/city.hdr" />
-            <ambientLight color={[1, 1, 1]} intensity={0.5} />
-
-            <directionalLight
-              intensity={0.5}
-              position={[3, 1, 5]}
-              shadow-mapSize={[1024, 1024]}
-            >
-              <orthographicCamera
-                attach="shadow-camera"
-                left={-20}
-                right={20}
-                top={20}
-                bottom={-20}
-              />
-            </directionalLight>
-
-            <OrbitControls
-              ref={controls}
-              minDistance={1}
-              maxDistance={4}
-              maxPolarAngle={Math.PI / 2 - 0.1}
-              enablePan={true}
-              autoRotateSpeed={5}
-              enableDamping={true}
-              dampingFactor={0.1}
-              target={[0, 1.1, 0]}
-            />
-
-            <PerspectiveCamera
-              ref={setCamera}
-              aspect={1200 / 600}
-              fov={30}
-              onUpdate={(self) => { self.updateProjectionMatrix()}}
-            >
-            <mesh>
-              <primitive object={scene} />
-            </mesh>
-
-            <mesh>
-              <primitive object={platform} />
-            </mesh>
-
-            </PerspectiveCamera>
-          </Canvas>
-          {showChat && <ChatComponent />}
+        {showChat && <ChatComponent />}
           {!showChat && <Editor templateInfo={templateInfo} controls={controls.current} />}
           {!showChat && currentTemplate && templateInfo && <Selector templateInfo={templateInfo} />}
       </div>

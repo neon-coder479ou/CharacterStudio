@@ -9,7 +9,7 @@ import { SceneContext } from "../context/SceneContext"
 import { ViewContext, ViewStates } from "../context/ViewContext"
 import { combine } from "../library/merge-geometry"
 import VRMExporter from "../library/VRMExporter"
-import CustomButton from "../components/custom-button"
+import CustomButton from "./custom-button"
 
 import styles from "./UserMenu.module.css"
 
@@ -116,7 +116,9 @@ export const UserMenu = () => {
       fileName && fileName !== "" ? fileName : "AvatarCreatorModel"
     }`
 
-    const avatarToCombine = avatarToDownload.scene.clone()
+    console.log('avatarToDownload', avatarToDownload)
+
+    const avatarToCombine = avatarToDownload.clone()
 
     const exporter = format === "glb" ? new GLTFExporter() : new VRMExporter()
     const avatar = await combine({
